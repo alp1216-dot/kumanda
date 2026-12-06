@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akıllı TV & Uzaktan Kumanda</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #060913;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Üst Mod Seçici */
+    .ust-bar {
+      width: 100%;
+      max-width: 1040px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .mod-butonlar { display: flex; gap: 8px; flex-wrap: wrap; }
+    input {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.95); }
+    .aktif-mod { background: #22c55e; color: #052e16; }
+    .kirmizi { background: #ef4444; }
+    .gri { background: #334155; }
+    .turuncu { background: #f59e0b; color: #1c1917; }
+
+    /* 1. TV EKRANI GÖRÜNÜMÜ */
+    .tv-kasa {
+      width: 100%;
+      max-width: 1040px;
+      aspect-ratio: 16 / 9;
+      min-height: 420px;
+      background: #000;
+      border: 10px solid #1e293b;
+      border-radius: 26px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .tv-kapali-perde {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: #475569;
+    }
+    .tv-kapali-perde.aktif { display: flex; }
+
+    .tv-icerik {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+    }
+    .tv-kanal-rozet {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 10;
+    }
+    .tv-ses-rozet {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 10;
+    }
+    .tv-duyuru-bant {
+      background: linear-gradient(90deg, #1d4ed8, #7e22ce);
+      padding: 10px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      z-index: 10;
+    }
+    .tv-iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* 2. KUMANDA GÖRÜNÜMÜ */
+    .kumanda {
+      width: 340px;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 2px solid #334155;
+      border-radius: 38px;
+      padding: 22px 18px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .kumanda.aktif { display: flex; }
+    .kumanda-ust {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .guc-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #ef4444;
+      font-size: 20px;
+      padding: 0;
+    }
+    .kumanda-ekran {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: #38bdf8;
+    }
+    .rakam-izgara {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .rakam-btn {
+      background: #1e293b;
+      height: 44px;
+      font-size: 16px;
+    }
+    .yon-ve-ses {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .dikey-kutu {
+      background: #1e293b;
+      border-radius: 22px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .dikey-kutu button { width: 100%; background: #334155; }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      gap: 4px;
+      justify-content: center;
+    }
+    .dpad button { height: 38px; padding: 0; background: #334155; }
+    .dpad .ok-btn { background: #2563eb; border-radius: 50%; }
+  </style>
+</head>
+<body>
+  <div class="ust-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <strong>📡 TV Oda Kodu:</strong>
+      <input id="tv-kod" type="text" value="alp-tv-01" style="width:120px;" />
+      <button class="gri" onclick="kodDegistir()">Bağlan</button>
+    </div>
+    <div class="mod-butonlar">
+      <button id="btn-mod-tv" class="aktif-mod" onclick="modSec('tv')">📺 TV Ekranı Modu</button>
+      <button id="btn-mod-kumanda" class="gri" onclick="modSec('kumanda')">📱 Kumanda Modu</button>
+    </div>
+  </div>
+
+  <!-- TV EKRANI -->
+  <div class="tv-kasa" id="alan-tv">
+    <div class="tv-kapali-perde" id="tv-kapali">
+      <div style="font-size:44px;">🔴</div>
+      <div>TV Kapalı (Standby) — Kumandadan güç tuşuna bas</div>
+    </div>
+
+    <div class="tv-kanal-rozet" id="tv-kanal-bilgi">CH 01 • Haber & Canlı Saat</div>
+    <div class="tv-ses-rozet" id="tv-ses-bilgi">🔊 %50</div>
+
+    <div class="tv-icerik" id="tv-icerik"></div>
+
+    <div class="tv-duyuru-bant" id="tv-altyazi">Akıllı TV hazır — Kumandadan kanal veya mesaj gönderebilirsin.</div>
+  </div>
+
+  <!-- UZAKTAN KUMANDA -->
+  <div class="kumanda" id="alan-kumanda">
+    <div class="kumanda-ust">
+      <button class="guc-btn" onclick="komutGonder('guc')" title="TV Aç/Kapat">⏻</button>
+      <span style="font-weight:700; color:#94a3b8;">SMART REMOTE</span>
+      <button class="turuncu" onclick="komutGonder('sessiz')" title="Sessiz">🔇</button>
+    </div>
+
+    <div class="kumanda-ekran" id="kumanda-bilgi">CH 01 • Ses: %50</div>
+
+    <!-- Kanal Rakamları -->
+    <div class="rakam-izgara">
+      <button class="rakam-btn" onclick="kanalSec(1)">1</button>
+      <button class="rakam-btn" onclick="kanalSec(2)">2</button>
+      <button class="rakam-btn" onclick="kanalSec(3)">3</button>
+      <button class="rakam-btn" onclick="kanalSec(4)">4</button>
+      <button class="rakam-btn" onclick="kanalSec(5)">5</button>
+      <button class="rakam-btn" onclick="kanalSec(6)">6</button>
+    </div>
+
+    <!-- Ses / Yön / Kanal -->
+    <div class="yon-ve-ses">
+      <div class="dikey-kutu">
+        <button onclick="komutGonder('sesArtir')">+</button>
+        <span style="font-size:11px; color:#94a3b8;">SES</span>
+        <button onclick="komutGonder('sesAzalt')">−</button>
+      </div>
+
+      <div class="dpad">
+        <div></div><button onclick="kanalDegistir(1)">▲</button><div></div>
+        <button onclick="kanalDegistir(-1)">◀</button>
+        <button class="ok-btn" onclick="komutGonder('efekt')">OK</button>
+        <button onclick="kanalDegistir(1)">▶</button>
+        <div></div><button onclick="kanalDegistir(-1)">▼</button><div></div>
+      </div>
+
+      <div class="dikey-kutu">
+        <button onclick="kanalDegistir(1)">▲</button>
+        <span style="font-size:11px; color:#94a3b8;">CH</span>
+        <button onclick="kanalDegistir(-1)">▼</button>
+      </div>
+    </div>
+
+    <!-- Ekrana Yazı / YouTube Video Yansıtma -->
+    <div style="display:flex; gap:6px;">
+      <input id="kumanda-mesaj" type="text" placeholder="TV ekranına yazı gönder..." style="flex:1;" />
+      <button onclick="mesajGonder()">Yaz</button>
+    </div>
+
+    <div style="display:flex; gap:6px;">
+      <input id="kumanda-yt" type="text" placeholder="YouTube linki yapıştır..." style="flex:1;" />
+      <button class="kirmizi" onclick="youtubeGonder()">▶ TV'de Aç</button>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_URL = "https://web-telefon-e61ae-default-rtdb.firebaseio.com";
+    let tvKodu = localStorage.getItem("smartTvKod") || "alp-tv-01";
+    document.getElementById("tv-kod").value = tvKodu;
+
+    const KANALLAR = {
+      1: { ad: "CH 01 • Canlı Saat & Hava", tip: "saat", bg: "linear-gradient(135deg,#0f172a,#1d4ed8)" },
+      2: { ad: "CH 02 • Uzay & Bilim Yayını", tip: "uzay", bg: "radial-gradient(circle,#311042,#050814)" },
+      3: { ad: "CH 03 • Spor & Skor Merkezi", tip: "spor", bg: "linear-gradient(135deg,#064e3b,#047857)" },
+      4: { ad: "CH 04 • Retro Oyun Ekranı", tip: "oyun", bg: "linear-gradient(135deg,#4c1d95,#1e1b4b)" },
+      5: { ad: "CH 05 • Gece Şöminesi", tip: "somine", bg: "linear-gradient(135deg,#7c2d12,#1c1917)" },
+      6: { ad: "CH 06 • Özel Video / YouTube", tip: "video", bg: "#000" }
+    };
+
+    let tvDurum = {
+      acik: true,
+      kanal: 1,
+      ses: 50,
+      sessiz: false,
+      altyazi: "Akıllı TV hazır — Kumandadan kanal veya mesaj gönderebilirsin.",
+      youtubeId: "",
+      efektSayac: 0
+    };
+
+    function modSec(mod) {
+      const tv = document.getElementById("alan-tv");
+      const kumanda = document.getElementById("alan-kumanda");
+      const bTv = document.getElementById("btn-mod-tv");
+      const bKum = document.getElementById("btn-mod-kumanda");
+
+      if (mod === "tv") {
+        tv.style.display = "flex";
+        kumanda.classList.remove("aktif");
+        bTv.className = "aktif-mod";
+        bKum.className = "gri";
+      } else {
+        tv.style.display = "none";
+        kumanda.classList.add("aktif");
+        bKum.className = "aktif-mod";
+        bTv.className = "gri";
+      }
+    }
+
+    function kodDegistir() {
+      const yeni = document.getElementById("tv-kod").value.trim();
+      if (!yeni) return;
+      tvKodu = yeni;
+      localStorage.setItem("smartTvKod", tvKodu);
+      durumuCek();
+    }
+
+    async function durumuKaydet() {
+      ekraniGuncelle();
+      try {
+        await fetch(`${FIREBASE_URL}/akillitv/${encodeURIComponent(tvKodu)}.json`, {
+          method: "PUT",
+          body: JSON.stringify(tvDurum)
+        });
+      } catch (_) {}
+    }
+
+    async function durumuCek() {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/akillitv/${encodeURIComponent(tvKodu)}.json`);
+        if (!res.ok) return;
+        const veri = await res.json();
+        if (veri) {
+          tvDurum = { ...tvDurum, ...veri };
+          ekraniGuncelle();
+        }
+      } catch (_) {}
+    }
+
+    function kanalSec(no) {
+      tvDurum.acik = true;
+      tvDurum.kanal = no;
+      durumuKaydet();
+    }
+
+    function kanalDegistir(yon) {
+      tvDurum.acik = true;
+      let yeni = tvDurum.kanal + yon;
+      if (yeni > 6) yeni = 1;
+      if (yeni < 1) yeni = 6;
+      tvDurum.kanal = yeni;
+      durumuKaydet();
+    }
+
+    function komutGonder(tip) {
+      if (tip === "guc") tvDurum.acik = !tvDurum.acik;
+      else if (tip === "sesArtir") { tvDurum.sessiz = false; tvDurum.ses = Math.min(100, tvDurum.ses + 10); }
+      else if (tip === "sesAzalt") { tvDurum.sessiz = false; tvDurum.ses = Math.max(0, tvDurum.ses - 10); }
+      else if (tip === "sessiz") tvDurum.sessiz = !tvDurum.sessiz;
+      else if (tip === "efekt") tvDurum.efektSayac = (tvDurum.efektSayac || 0) + 1;
+      durumuKaydet();
+    }
+
+    function mesajGonder() {
+      const metin = document.getElementById("kumanda-mesaj").value.trim();
+      if (!metin) return;
+      tvDurum.acik = true;
+      tvDurum.altyazi = "📢 " + metin;
+      document.getElementById("kumanda-mesaj").value = "";
+      durumuKaydet();
+    }
+
+    function youtubeIdCoz(url) {
+      const m = url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
+
+    function youtubeGonder() {
+      const link = document.getElementById("kumanda-yt").value.trim();
+      const id = youtubeIdCoz(link);
+      if (!id) {
+        alert("Geçerli bir YouTube video linki yapıştır.");
+        return;
+      }
+      tvDurum.acik = true;
+      tvDurum.youtubeId = id;
+      tvDurum.kanal = 6;
+      tvDurum.altyazi = "▶️ Kumandadan YouTube videosu başlatıldı";
+      document.getElementById("kumanda-yt").value = "";
+      durumuKaydet();
+    }
+
+    let sonYoutubeId = "";
+    function ekraniGuncelle() {
+      const k = KANALLAR[tvDurum.kanal] || KANALLAR[1];
+      document.getElementById("tv-kapali").classList.toggle("aktif", !tvDurum.acik);
+      document.getElementById("tv-kanal-bilgi").textContent = k.ad;
+      const sesMetin = tvDurum.sessiz ? "🔇 Sessiz" : `🔊 %${tvDurum.ses}`;
+      document.getElementById("tv-ses-bilgi").textContent = sesMetin;
+      document.getElementById("kumanda-bilgi").textContent = `${tvDurum.acik ? "AÇIK" : "KAPALI"} • ${k.ad} • ${sesMetin}`;
+      document.getElementById("tv-altyazi").textContent = tvDurum.altyazi || "";
+
+      const icerik = document.getElementById("tv-icerik");
+      icerik.style.background = k.bg;
+
+      if (tvDurum.kanal === 6 && tvDurum.youtubeId) {
+        if (sonYoutubeId !== tvDurum.youtubeId || !icerik.querySelector("iframe")) {
+          sonYoutubeId = tvDurum.youtubeId;
+          icerik.innerHTML = `<iframe class="tv-iframe" src="https://www.youtube.com/embed/${tvDurum.youtubeId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        }
+        return;
+      }
+
+      sonYoutubeId = "";
+      const simdi = new Date().toTimeString().slice(0, 8);
+      if (tvDurum.kanal === 1) {
+        icerik.innerHTML = `<div style="font-size:56px; font-weight:800;">${simdi}</div><div style="font-size:18px; color:#93c5fd; margin-top:8px;">Konya • Canlı Dijital Yayın Akışı</div>`;
+      } else if (tvDurum.kanal === 2) {
+        icerik.innerHTML = `<div style="font-size:64px;">🪐🚀✨</div><div style="font-size:24px; font-weight:700; margin-top:10px;">Derin Uzay Belgesel Kanalı</div><div style="color:#c4b5fd;">Yörünge Telemetrisi Aktif</div>`;
+      } else if (tvDurum.kanal === 3) {
+        icerik.innerHTML = `<div style="font-size:52px;">⚽🏀🏆</div><div style="font-size:24px; font-weight:700; margin-top:10px;">Canlı Spor & Maç Merkezi</div><div style="color:#6ee7b7;">Kumandadan OK tuşuna basarak tezahürat başlat! (Sayaç: ${tvDurum.efektSayac || 0})</div>`;
+      } else if (tvDurum.kanal === 4) {
+        icerik.innerHTML = `<div style="font-size:58px;">👾🕹️🎮</div><div style="font-size:24px; font-weight:700; margin-top:10px;">Retro Oyun Kanalı</div><div style="color:#ddd6fe;">Kanal 6'ya YouTube oyun videosu gönderebilirsin</div>`;
+      } else if (tvDurum.kanal === 5) {
+        icerik.innerHTML = `<div style="font-size:74px;">🔥🪵✨</div><div style="font-size:22px; font-weight:700; margin-top:10px;">Sıcak Şömine Ambiyansı</div>`;
+      } else {
+        icerik.innerHTML = `<div style="font-size:22px;">Kumandadan bir YouTube linki gönderip burada oynat!</div>`;
+      }
+    }
+
+    setInterval(() => {
+      if (tvDurum.kanal === 1 && tvDurum.acik) ekraniGuncelle();
+    }, 1000);
+
+    ekraniGuncelle();
+    durumuCek();
+    setInterval(durumuCek, 1500);
+  </script>
+</body>
+</html>
